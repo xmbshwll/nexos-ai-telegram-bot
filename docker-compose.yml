@@ -1,0 +1,124 @@
+services:
+  # Example: SQLite (default, file-based)
+  bot-sqlite:
+    build: .
+    container_name: telegram-bot-sqlite
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - MESSAGE_UPDATE_INTERVAL=${MESSAGE_UPDATE_INTERVAL:-250ms}
+      - CONTEXT_STRATEGY=${CONTEXT_STRATEGY:-last_user_messages}
+      - CONTEXT_LAST_USER_MESSAGES=${CONTEXT_LAST_USER_MESSAGES:-1}
+      - CONTEXT_TIME_WINDOW=${CONTEXT_TIME_WINDOW:-30m}
+      - DB_DRIVER=sqlite
+      - DB_PATH=/data/bot.db
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    volumes:
+      - sqlite-data:/data
+    depends_on:
+      - sqlite-web
+    profiles:
+      - sqlite
+      - default
+
+  sqlite-web:
+    image: coleifer/sqlite-web:latest
+    container_name: telegram-bot-sqlite-web
+    environment:
+      - SQLITE_DATABASE=bot.db
+    ports:
+      - "8080:8080"
+    volumes:
+      - sqlite-data:/data
+    restart: unless-stopped
+    profiles:
+      - sqlite
+      - default
+
+  # Example: PostgreSQL
+  bot-postgres:
+    build: .
+    container_name: telegram-bot-postgres
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - MESSAGE_UPDATE_INTERVAL=${MESSAGE_UPDATE_INTERVAL:-250ms}
+      - CONTEXT_STRATEGY=${CONTEXT_STRATEGY:-last_user_messages}
+      - CONTEXT_LAST_USER_MESSAGES=${CONTEXT_LAST_USER_MESSAGES:-1}
+      - CONTEXT_TIME_WINDOW=${CONTEXT_TIME_WINDOW:-30m}
+      - DB_DRIVER=postgres
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=bot
+      - DB_USER=botuser
+      - DB_PASSWORD=${DB_PASSWORD:-botpass}
+      - DB_SSL_MODE=disable
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    depends_on:
+      - postgres
+    profiles:
+      - postgres
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: telegram-bot-postgres-db
+    environment:
+      - POSTGRES_USER=botuser
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-botpass}
+      - POSTGRES_DB=bot
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    profiles:
+      - postgres
+
+  # Example: MySQL
+  bot-mysql:
+    build: .
+    container_name: telegram-bot-mysql
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - MESSAGE_UPDATE_INTERVAL=${MESSAGE_UPDATE_INTERVAL:-250ms}
+      - CONTEXT_STRATEGY=${CONTEXT_STRATEGY:-last_user_messages}
+      - CONTEXT_LAST_USER_MESSAGES=${CONTEXT_LAST_USER_MESSAGES:-1}
+      - CONTEXT_TIME_WINDOW=${CONTEXT_TIME_WINDOW:-30m}
+      - DB_DRIVER=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=bot
+      - DB_USER=botuser
+      - DB_PASSWORD=${DB_PASSWORD:-botpass}
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+    depends_on:
+      - mysql
+    profiles:
+      - mysql
+
+  mysql:
+    image: mysql:8
+    container_name: telegram-bot-mysql-db
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD:-rootpass}
+      - MYSQL_DATABASE=bot
+      - MYSQL_USER=botuser
+      - MYSQL_PASSWORD=${DB_PASSWORD:-botpass}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    restart: unless-stopped
+    profiles:
+      - mysql
+
+volumes:
+  sqlite-data:
+    driver: local
+  postgres-data:
+    driver: local
+  mysql-data:
+    driver: local
